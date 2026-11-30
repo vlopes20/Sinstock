@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="pt-BR" class="invisible" data-auth-required="user">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Fornecedores | SINSTOCK</title>
+    <link rel="stylesheet" href="../assets/styles/utilities.css" />
+    <link rel="stylesheet" href="../assets/styles/dashboard.css" />
+    <link rel="stylesheet" href="../assets/styles/fornecedores.css" />
+    <link rel="stylesheet" href="../assets/styles/shared.css" />
+    <script src="../js/core/config.js"></script>
+    <script src="../js/core/api.js"></script>
+    <script src="../js/services/data.js"></script>
+    <script src="../js/auth/session.js"></script>
+  </head>
+
+  <body>
+    <div class="dashboard flex w-full min-h-screen">
+      <!-- =====================================
+             MENU LATERAL
+        ====================================== -->
+
+      <aside
+        class="sidebar fixed top-0 left-0 w-[var(--sidebar-width)] h-screen [background:#383636] [border-right:1px_solid_#5a5a5a] [box-shadow:4px_0_10px_rgba(0,_0,_0,_0.15)] flex flex-col z-[10]"
+      >
+        <div class="sidebar-logo h-[115px] flex items-center [padding:0_30px]">
+          <img
+            src="../assets/images/letreirobranco.png"
+            alt="SINSTOCK"
+            class="w-[240px] h-auto object-contain"
+          />
+        </div>
+
+        <nav class="sidebar-menu flex flex-col items-center gap-[10px] pt-0">
+          <a
+            href="dashboard.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="layout-dashboard"></i>
+            Visão Geral
+          </a>
+
+          <a
+            href="estoque.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="boxes"></i>
+            Estoque
+          </a>
+
+          <a
+            href="produtos.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="package-search"></i>
+            Produtos
+          </a>
+
+          <a
+            href="vendas.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="badge-dollar-sign"></i>
+            Vendas
+          </a>
+
+          <a
+            href="relatorios.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="scroll-text"></i>
+            Relatórios
+          </a>
+
+          <a
+            href="fornecedores.html"
+            aria-current="page"
+            class="menu-item active relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="truck"></i>
+            Fornecedores
+          </a>
+
+          <a
+            href="configuracoes.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="settings"></i>
+            Configurações
+          </a>
+
+          <a
+            href="ajuda.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="circle-help"></i>
+            Ajuda e suporte
+          </a>
+        </nav>
+
+        <div
+          class="sidebar-bottom mt-auto items-center justify-center flex [border-top:1px_solid_#7d7f85] [padding:10px_0]"
+        >
+          <button type="button" id="sessionLogout" class="sidebar-logout">
+            <i data-lucide="log-out" aria-hidden="true"></i>
+            <span>Sair</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- =====================================
+             CONTEÚDO
+        ====================================== -->
+
+      <main
+        class="main-content w-[calc(100%_-_var(--sidebar-width))] ml-[var(--sidebar-width)] min-w-[0]"
+      >
+        <!-- =====================================
+                 TOPO
+            ====================================== -->
+
+        <header
+          class="topbar w-full h-[110px] [background:#fFffff] [border-bottom:1px_solid_#e5e7eb] flex items-center justify-between [padding:0_50px]"
+        >
+          <div
+            class="search-box w-[55%] max-w-[680px] h-[64px] flex items-center [border:1px_solid_#dfe3e8] rounded-[6px] [padding:0_20px] [background:white]"
+          >
+            <span
+              class="search-icon text-[length:31px] text-[#64748b] mr-[14px]"
+              ><i
+                class="converted-icon"
+                data-lucide="search"
+                aria-hidden="true"
+              ></i
+            ></span>
+
+            <input
+              type="text"
+              placeholder="Buscar produtos, fornecedores, lotes..."
+              class="[flex:1] h-full [border:none] [outline:none] text-[length:17px] text-[#334155]"
+            />
+
+            <span
+              class="shortcut gap-[4px] [padding:7px_10px] [border:1px_solid_#e5e7eb] rounded-[6px] text-[#64748b]"
+              ><i
+                class="converted-icon"
+                data-lucide="command"
+                aria-hidden="true"
+              ></i>
+              K</span
+            >
+          </div>
+
+          <div class="topbar-right flex items-center gap-[38px]">
+            <div
+              class="date flex items-center gap-[10px] text-[#475569] text-[length:16px]"
+            >
+              <i data-lucide="calendar-days"></i>
+              <span id="dataAtual"></span>
+            </div>
+
+            <div
+              class="notification relative text-[length:24px] cursor-pointer"
+            >
+              <i data-lucide="bell"></i>
+
+              <span
+                hidden
+                class="notification-number absolute top-[-10px] right-[-12px] w-[22px] h-[22px] flex items-center justify-center rounded-[50%] [background:#ff5b16] text-[white] text-[length:12px] [border:2px_solid_white]"
+              ></span>
+            </div>
+
+            <div
+              class="user flex items-center gap-[12px] font-semibold cursor-pointer"
+            >
+              <div
+                class="avatar w-[50px] h-[50px] rounded-[50%] overflow-hidden [background:#f1f5f9]"
+              >
+                <span aria-label="Usuário"></span>
+              </div>
+
+              <span></span>
+
+              <span class="user-arrow text-[#64748b] relative top-[4px]"
+                ><i data-lucide="chevron-down"></i
+              ></span>
+            </div>
+          </div>
+        </header>
+
+        <!-- =====================================
+                 CONTEÚDO DA DASHBOARD
+            ====================================== -->
+
+        <section class="content suppliers-page">
+          <header class="suppliers-header">
+            <div class="welcome">
+              <h1>Fornecedores</h1>
+              <p>Gerencie seus fornecedores e contatos comerciais.</p>
+            </div>
+            <button
+              type="button"
+              class="supplier-primary"
+              id="openSupplierModal"
+            >
+              <i data-lucide="plus" aria-hidden="true"></i> Novo fornecedor
+            </button>
+          </header>
+          <div class="suppliers-summary">
+            <article class="summary-card supplier-summary-card">
+              <span class="card-icon stock-icon"
+                ><i data-lucide="truck" aria-hidden="true"></i
+              ></span>
+              <div class="card-information">
+                <h2>Total de fornecedores</h2>
+                <strong data-summary="total">—</strong>
+              </div>
+            </article>
+            <article class="summary-card supplier-summary-card">
+              <span class="card-icon revenue-icon"
+                ><i data-lucide="user-check" aria-hidden="true"></i
+              ></span>
+              <div class="card-information">
+                <h2>Fornecedores ativos</h2>
+                <strong data-summary="ativos">—</strong>
+              </div>
+            </article>
+            <article class="summary-card supplier-summary-card">
+              <span class="card-icon orders-icon"
+                ><i data-lucide="clock" aria-hidden="true"></i
+              ></span>
+              <div class="card-information">
+                <h2>Recebimentos pendentes</h2>
+                <strong data-summary="pendentes">—</strong>
+              </div>
+            </article>
+            <article class="summary-card supplier-summary-card">
+              <span class="card-icon location-icon"
+                ><i data-lucide="map-pin" aria-hidden="true"></i
+              ></span>
+              <div class="card-information">
+                <h2>Com localização</h2>
+                <strong data-summary="localizados">—</strong>
+              </div>
+            </article>
+          </div>
+
+          <div class="catalog-tools supplier-tools">
+            <button type="button" id="openNearbyModal">
+              <i data-lucide="map-pin" aria-hidden="true"></i> Fornecedores
+              próximos
+            </button>
+            <button type="button" data-catalog="categorias">
+              Gerenciar categorias
+            </button>
+            <button type="button" data-catalog="filiais">
+              Gerenciar filiais
+            </button>
+            <button type="button" data-catalog="clientes">
+              Gerenciar clientes
+            </button>
+          </div>
+          <div class="suppliers-card">
+            <div class="catalog-tools suppliers-toolbar">
+              <label
+                >Buscar fornecedor
+                <span class="supplier-search"
+                  ><i data-lucide="search" aria-hidden="true"></i
+                  ><input
+                    type="search"
+                    id="supplierSearch"
+                    placeholder="Nome, CNPJ ou contato"
+                /></span>
+              </label>
+              <label
+                >Categoria<select id="supplierCategoryFilter">
+                  <option value="">Todas</option>
+                </select></label
+              >
+              <label
+                >Status<select id="supplierStatusFilter">
+                  <option value="">Todos</option>
+                  <option value="ativo">Ativo</option>
+                  <option value="inativo">Inativo</option>
+                </select></label
+              >
+            </div>
+            <div class="suppliers-table-container">
+              <table class="suppliers-table" aria-label="Fornecedores">
+                <thead>
+                  <tr>
+                    <th>Fornecedor</th>
+                    <th>CNPJ</th>
+                    <th>Categoria</th>
+                    <th>Contato</th>
+                    <th>Cidade</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="suppliersTableBody">
+                  <tr>
+                    <td colspan="7" role="status">
+                      Carregando fornecedores...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="suppliers-footer" hidden>
+              <span id="supplierCount" role="status"></span>
+              <div class="catalog-pagination suppliers-pagination"></div>
+              <button type="button" id="retrySuppliers" hidden>
+                Tentar novamente
+              </button>
+            </div>
+          </div>
+        </section>
+        <div
+          class="catalog-modal-overlay supplier-modal-overlay"
+          id="supplierModal"
+          aria-labelledby="supplierModalTitle"
+        >
+          <div class="product-modal">
+            <div class="product-modal-header">
+              <h2 id="supplierModalTitle">Novo fornecedor</h2>
+              <button type="button" id="closeSupplierModal" aria-label="Fechar">
+                Fechar
+              </button>
+            </div>
+            <div class="catalog-content">
+              <form id="supplierForm">
+                <input type="hidden" id="supplierId" />
+                <fieldset>
+                  <legend>Dados comerciais</legend>
+                  <div class="supplier-fields">
+                    <label
+                      >Razão social *<input
+                        id="companyName"
+                        type="text"
+                        maxlength="150"
+                        required
+                    /></label>
+                    <label
+                      >Nome fantasia<input
+                        id="tradeName"
+                        type="text"
+                        maxlength="150"
+                    /></label>
+                    <label
+                      >CNPJ *<input
+                        id="supplierCnpj"
+                        type="text"
+                        inputmode="numeric"
+                        maxlength="18"
+                        pattern="[0-9]{14}|[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2}"
+                        title="Informe 14 dígitos ou use o formato 00.000.000/0000-00"
+                        placeholder="00.000.000/0000-00"
+                        required
+                    /></label>
+                    <label
+                      >Inscrição estadual<input
+                        id="stateRegistration"
+                        maxlength="30"
+                    /></label>
+                    <label
+                      >Categoria principal<select id="supplierCategory">
+                        <option value="">Selecione</option>
+                      </select></label
+                    >
+                    <label
+                      >Status<select id="supplierStatus">
+                        <option value="ativo">Ativo</option>
+                        <option value="inativo">Inativo</option>
+                      </select></label
+                    >
+                    <label
+                      >Condição de pagamento<select id="paymentTerms">
+                        <option value="">Selecione</option>
+                        <option>À vista</option>
+                        <option>7 dias</option>
+                        <option>15 dias</option>
+                        <option>30 dias</option>
+                        <option>30 / 60 dias</option>
+                      </select></label
+                    >
+                    <label
+                      >Prazo médio de entrega (dias)<input
+                        id="deliveryTime"
+                        type="number"
+                        min="0"
+                        step="1"
+                        placeholder="0"
+                    /></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Contato</legend>
+                  <div class="supplier-fields">
+                    <label
+                      >Pessoa de contato<input
+                        id="contactPerson"
+                        maxlength="100"
+                    /></label>
+                    <label
+                      >E-mail<input
+                        id="supplierEmail"
+                        type="email"
+                        maxlength="100"
+                    /></label>
+                    <label
+                      >Telefone<input
+                        id="supplierPhone"
+                        type="tel"
+                        maxlength="20"
+                    /></label>
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Endereço e localização</legend>
+                  <div class="supplier-fields">
+                    <label class="full-field"
+                      >Endereço<input
+                        id="supplierAddress"
+                        maxlength="255"
+                        placeholder="Rua, número e complemento"
+                    /></label>
+                    <label
+                      >Cidade<input id="supplierCity" maxlength="100"
+                    /></label>
+                    <label
+                      >UF<select id="supplierState">
+                        <option value="">UF</option>
+                        <option>AC</option>
+                        <option>AL</option>
+                        <option>AP</option>
+                        <option>AM</option>
+                        <option>BA</option>
+                        <option>CE</option>
+                        <option>DF</option>
+                        <option>ES</option>
+                        <option>GO</option>
+                        <option>MA</option>
+                        <option>MT</option>
+                        <option>MS</option>
+                        <option>MG</option>
+                        <option>PA</option>
+                        <option>PB</option>
+                        <option>PR</option>
+                        <option>PE</option>
+                        <option>PI</option>
+                        <option>RJ</option>
+                        <option>RN</option>
+                        <option>RS</option>
+                        <option>RO</option>
+                        <option>RR</option>
+                        <option>SC</option>
+                        <option>SP</option>
+                        <option>SE</option>
+                        <option>TO</option>
+                      </select></label
+                    >
+                    <label
+                      >CEP<input
+                        id="supplierZip"
+                        inputmode="numeric"
+                        pattern="[0-9]{5}-?[0-9]{3}"
+                        maxlength="9"
+                        placeholder="00000-000"
+                    /></label>
+                  </div>
+                  <div class="supplier-geocode">
+                    <button type="button" id="locateSupplierAddress">
+                      Localizar endereço no OpenStreetMap
+                    </button>
+                    <p class="catalog-note">
+                      Confira as coordenadas antes de salvar.
+                      <a
+                        href="https://www.openstreetmap.org/copyright"
+                        target="_blank"
+                        rel="noopener"
+                        >© OpenStreetMap contributors</a
+                      >
+                    </p>
+                  </div>
+                  <div class="supplier-fields">
+                    <label
+                      >Latitude<input
+                        id="supplierLatitude"
+                        type="number"
+                        min="-90"
+                        max="90"
+                        step="0.00000001"
+                    /></label>
+                    <label
+                      >Longitude<input
+                        id="supplierLongitude"
+                        type="number"
+                        min="-180"
+                        max="180"
+                        step="0.00000001"
+                    /></label>
+                  </div>
+                </fieldset>
+                <label
+                  >Observações<textarea
+                    id="supplierNotes"
+                    rows="3"
+                    maxlength="5000"
+                  ></textarea>
+                </label>
+                <p data-form-error role="alert"></p>
+                <div class="catalog-actions supplier-modal-footer">
+                  <button type="button" id="cancelSupplier">Cancelar</button>
+                  <button type="submit">Salvar fornecedor</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="../js/shared/ui.js"></script>
+    <script src="../js/shared/connected.js"></script>
+    <script src="../assets/vendor/lucide.min.js"></script>
+
+    <script src="../js/shared/catalogs.js"></script>
+    <script src="../js/pages/fornecedores.js"></script>
+    <script src="../js/shared/layout.js"></script>
+  </body>
+</html>

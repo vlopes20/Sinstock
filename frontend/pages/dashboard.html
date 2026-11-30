@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="pt-BR" class="invisible" data-auth-required="user">
+  <head>
+    <meta charset="UTF-8" />
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Dashboard | SINSTOCK</title>
+    <link rel="stylesheet" href="../assets/styles/utilities.css" />
+    <link rel="stylesheet" href="../assets/styles/dashboard.css" />
+    <link rel="stylesheet" href="../assets/styles/shared.css" />
+    <script src="../js/core/config.js"></script>
+    <script src="../js/core/api.js"></script>
+    <script src="../js/services/data.js"></script>
+    <script src="../js/auth/session.js"></script>
+  </head>
+
+  <body>
+    <div class="dashboard flex w-full min-h-screen">
+      <!-- =====================================
+             MENU LATERAL
+        ====================================== -->
+
+      <aside
+        class="sidebar fixed top-0 left-0 w-[var(--sidebar-width)] h-screen [background:#383636] [border-right:1px_solid_#5a5a5a] [box-shadow:4px_0_10px_rgba(0,_0,_0,_0.15)] flex flex-col z-[10]"
+      >
+        <div class="sidebar-logo h-[115px] flex items-center [padding:0_30px]">
+          <img
+            src="../assets/images/letreirobranco.png"
+            alt="SINSTOCK"
+            class="w-[240px] h-auto object-contain"
+          />
+        </div>
+
+        <nav class="sidebar-menu flex flex-col items-center gap-[10px] pt-0">
+          <a
+            href="dashboard.html"
+            class="menu-item active relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="layout-dashboard"></i>
+            Visão Geral
+          </a>
+
+          <a
+            href="estoque.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="boxes"></i>
+            Estoque
+          </a>
+
+          <a
+            href="produtos.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="package-search"></i>
+            Produtos
+          </a>
+
+          <a
+            href="vendas.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="badge-dollar-sign"></i>
+            Vendas
+          </a>
+
+          <a
+            href="relatorios.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="scroll-text"></i>
+            Relatórios
+          </a>
+
+          <a
+            href="fornecedores.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="truck"></i>
+            Fornecedores
+          </a>
+
+          <a
+            href="configuracoes.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="settings"></i>
+            Configurações
+          </a>
+
+          <a
+            href="ajuda.html"
+            class="menu-item relative h-[58px] w-[85%] flex items-center gap-[12px] p-[34px] text-[#ffffff] no-underline text-[length:18px] [transition:0.2s] rounded-[6px]"
+          >
+            <i data-lucide="circle-help"></i>
+            Ajuda e suporte
+          </a>
+        </nav>
+
+        <div
+          class="sidebar-bottom mt-auto items-center justify-center flex [border-top:1px_solid_#7d7f85] [padding:10px_0]"
+        >
+          <button type="button" id="sessionLogout" class="sidebar-logout">
+            <i data-lucide="log-out" aria-hidden="true"></i>
+            <span>Sair</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- =====================================
+             CONTEÚDO
+        ====================================== -->
+
+      <main
+        class="main-content w-[calc(100%_-_var(--sidebar-width))] ml-[var(--sidebar-width)] min-w-[0]"
+      >
+        <!-- =====================================
+                 TOPO
+            ====================================== -->
+
+        <header
+          class="topbar w-full h-[110px] [background:#fFffff] [border-bottom:1px_solid_#e5e7eb] flex items-center justify-between [padding:0_50px]"
+        >
+          <div
+            class="search-box w-[55%] max-w-[680px] h-[64px] flex items-center [border:1px_solid_#dfe3e8] rounded-[6px] [padding:0_20px] [background:white]"
+          >
+            <span
+              class="search-icon text-[length:31px] text-[#64748b] mr-[14px]"
+              ><i
+                class="converted-icon"
+                data-lucide="search"
+                aria-hidden="true"
+              ></i
+            ></span>
+
+            <input
+              type="text"
+              placeholder="Buscar produtos, fornecedores, lotes..."
+              class="[flex:1] h-full [border:none] [outline:none] text-[length:17px] text-[#334155]"
+            />
+
+            <span
+              class="shortcut gap-[4px] [padding:7px_10px] [border:1px_solid_#e5e7eb] rounded-[6px] text-[#64748b]"
+              ><i
+                class="converted-icon"
+                data-lucide="command"
+                aria-hidden="true"
+              ></i>
+              K</span
+            >
+          </div>
+
+          <div class="topbar-right flex items-center gap-[38px]">
+            <div
+              class="date flex items-center gap-[10px] text-[#475569] text-[length:16px]"
+            >
+              <i data-lucide="calendar-days"></i>
+              <span id="dataAtual"></span>
+            </div>
+
+            <div
+              class="notification relative text-[length:24px] cursor-pointer"
+            >
+              <i data-lucide="bell"></i>
+
+              <span
+                hidden
+                class="notification-number absolute top-[-10px] right-[-12px] w-[22px] h-[22px] flex items-center justify-center rounded-[50%] [background:#ff5b16] text-[white] text-[length:12px] [border:2px_solid_white]"
+              >
+              </span>
+            </div>
+
+            <div
+              class="user flex items-center gap-[12px] font-semibold cursor-pointer"
+            >
+              <div
+                class="avatar w-[50px] h-[50px] rounded-[50%] overflow-hidden [background:#f1f5f9]"
+              >
+                <span aria-label="Usuário"></span>
+              </div>
+
+              <span></span>
+
+              <span class="user-arrow text-[#64748b] relative top-[4px]"
+                ><i data-lucide="chevron-down"></i
+              ></span>
+            </div>
+          </div>
+        </header>
+
+        <!-- =====================================
+                 CONTEÚDO DA DASHBOARD
+            ====================================== -->
+
+        <section class="content dashboard-page">
+          <header class="welcome">
+            <h1 id="dashboardWelcome">Visão geral</h1>
+            <p>Estoque atual e desempenho no período selecionado.</p>
+          </header>
+
+          <div class="dashboard-toolbar">
+            <div class="catalog-tools dashboard-filters">
+              <label
+                >Filial
+                <select id="dashboardBranch" disabled>
+                  <option value="">Todas as filiais</option>
+                </select>
+              </label>
+              <label
+                >Período
+                <select id="dashboardPeriod" disabled>
+                  <option value="7">Últimos 7 dias</option>
+                  <option value="30">Últimos 30 dias</option>
+                  <option value="90">Últimos 90 dias</option>
+                </select>
+              </label>
+              <button type="button" id="refreshDashboard" disabled>
+                <i data-lucide="refresh-cw" aria-hidden="true"></i> Atualizar
+              </button>
+            </div>
+            <p id="dashboardLiveStatus" class="catalog-note" role="status"></p>
+          </div>
+
+          <p id="dashboardError" class="catalog-status" role="alert" hidden></p>
+          <p id="dashboardLoading" class="catalog-status" role="status">
+            Carregando resumo...
+          </p>
+
+          <div id="dashboardResults" hidden>
+            <div class="summary-cards">
+              <article class="summary-card">
+                <span class="card-icon orders-icon"
+                  ><i data-lucide="clipboard-list" aria-hidden="true"></i
+                ></span>
+                <div class="card-information">
+                  <h2>Pedidos no período</h2>
+                  <strong id="dashboardOrders">—</strong>
+                  <p>Inclui reservas e cancelamentos</p>
+                </div>
+              </article>
+              <article class="summary-card">
+                <span class="card-icon stock-icon"
+                  ><i data-lucide="boxes" aria-hidden="true"></i
+                ></span>
+                <div class="card-information">
+                  <h2>Estoque disponível</h2>
+                  <strong id="dashboardStock">—</strong>
+                  <p>Quantidade física menos reservas</p>
+                </div>
+              </article>
+              <article class="summary-card">
+                <span class="card-icon revenue-icon"
+                  ><i data-lucide="badge-dollar-sign" aria-hidden="true"></i
+                ></span>
+                <div class="card-information">
+                  <h2>Faturamento no período</h2>
+                  <strong id="dashboardRevenue">—</strong>
+                  <p>Vendas confirmadas</p>
+                </div>
+              </article>
+            </div>
+
+            <div class="dashboard-grid">
+              <article class="dashboard-panel">
+                <div class="panel-heading catalog-actions">
+                  <h2>Vendas por dia</h2>
+                  <button type="button" id="showSalesData">Ver dados</button>
+                </div>
+                <div id="dashboardChart"></div>
+                <div class="sales-total">
+                  <span>Total do período</span>
+                  <strong id="dashboardTotal">—</strong>
+                </div>
+              </article>
+              <article class="dashboard-panel">
+                <div class="panel-heading"><h2>Alertas atuais</h2></div>
+                <div id="dashboardAlerts">
+                  <button type="button" class="alert-item" data-alert="low">
+                    <span
+                      ><strong>Estoque baixo</strong
+                      ><small>Saldos no mínimo ou abaixo dele</small></span
+                    >
+                    <b id="lowCount"></b
+                    ><i data-lucide="chevron-right" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="alert-item" data-alert="expiry">
+                    <span
+                      ><strong>Validade dos lotes</strong
+                      ><small id="expiryDescription"></small
+                    ></span>
+                    <b id="expiryCount"></b
+                    ><i data-lucide="chevron-right" aria-hidden="true"></i>
+                  </button>
+                  <a class="alert-item" href="pedidos.html">
+                    <span
+                      ><strong>Reservas abertas</strong
+                      ><small>Pedidos reservados no período</small></span
+                    >
+                    <b id="ordersCount"></b
+                    ><i data-lucide="chevron-right" aria-hidden="true"></i>
+                  </a>
+                </div>
+              </article>
+            </div>
+
+            <div class="dashboard-grid dashboard-tables">
+              <article class="dashboard-panel">
+                <div class="panel-heading"><h2>Estoque por categoria</h2></div>
+                <div class="catalog-table-container">
+                  <table aria-label="Estoque por categoria">
+                    <thead>
+                      <tr>
+                        <th>Categoria</th>
+                        <th>Disponível</th>
+                        <th>Valor físico</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dashboardCategories"></tbody>
+                  </table>
+                </div>
+              </article>
+              <article class="dashboard-panel">
+                <div class="panel-heading"><h2>Movimentações recentes</h2></div>
+                <div class="catalog-table-container">
+                  <table aria-label="Movimentações recentes">
+                    <thead>
+                      <tr>
+                        <th>Produto</th>
+                        <th>Operação</th>
+                        <th>Quantidade</th>
+                        <th>Responsável</th>
+                      </tr>
+                    </thead>
+                    <tbody id="dashboardRecent"></tbody>
+                  </table>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="../js/shared/ui.js"></script>
+    <script src="../js/shared/connected.js"></script>
+    <script src="../assets/vendor/lucide.min.js"></script>
+    <script src="../js/shared/layout.js"></script>
+    <script src="../js/pages/dashboard.js"></script>
+  </body>
+</html>
