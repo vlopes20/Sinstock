@@ -11,6 +11,12 @@ import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter'
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
+  const production = configService.get<string>('NODE_ENV') === 'production';
+  app.enableShutdownHooks();
+  app.disable('x-powered-by');
+  if (configService.get<string>('TRUST_PROXY') === 'loopback') {
+    app.set('trust proxy', ['127.0.0.1/32', '::1/128']);
+  }
 
   const rawOrigins = configService.get<string>('CORS_ORIGIN', '*');
 
@@ -62,15 +68,23 @@ async function bootstrap() {
     )
     .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  if (!production) {
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api', app, document);
+  }
 
   const port = configService.get<number>('PORT', 3000);
-  await app.listen(port);
+  await app.listen(port, production ? '127.0.0.1' : '0.0.0.0');
 
   console.log(`🚀 Aplicação rodando em: http://localhost:${port}`);
-  console.log(
-    `📖 Documentação Swagger disponível em: http://localhost:${port}/api`,
-  );
+  if (!production)
+    console.log(
+      `📖 Documentação Swagger disponível em: http://localhost:${port}/api`,
+    );
 }
-bootstrap();
+bootstrap().catch(() => {
+  console.error(
+    'Falha ao iniciar SINSTOCK. Verifique configuração e acesso aos serviços.',
+  );
+  process.exitCode = 1;
+});

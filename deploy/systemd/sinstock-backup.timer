@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily SINSTOCK backup at 02:15 Sao Paulo
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 America/Sao_Paulo
+Persistent=true
+RandomizedDelaySec=300
+Unit=sinstock-backup.service
+
+[Install]
+WantedBy=timers.target

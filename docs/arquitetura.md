@@ -41,7 +41,7 @@ Sinstock/
 
 ## Compilação e inicialização
 
-`npm.cmd run start:prod` executa o build e inicia `dist/main.js`. O comando pode ser repetido depois de encerrar a instância anterior. O build mantém o cache incremental dentro de `dist/`, junto dos arquivos que ele descreve. Assim, limpar a saída também limpa o cache.
+`npm.cmd run build:release` gera Prisma e compila frontend e API. `npm.cmd run start:prod` inicia `dist/main.js` já compilado, sem build no reinício. O comando pode ser repetido depois de encerrar a instância anterior. O build mantém o cache incremental dentro de `dist/`, junto dos arquivos que ele descreve. Assim, limpar a saída também limpa o cache. A configuração Linux está no [guia Oracle](oracle-cloud.md).
 
 `npm.cmd run start:dev` usa o compilador do NestJS com observação de alterações. Não use `tsx` para iniciar a aplicação: a injeção de dependências precisa dos metadados emitidos pelo TypeScript.
 

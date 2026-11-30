@@ -29,7 +29,10 @@
   function renderUser(user) {
     document
       .querySelectorAll('[data-admin-only]')
-      .forEach((node) => node.classList.toggle('hidden', user.perfil_id !== 1));
+      .forEach((node) => {
+        node.hidden = user.perfil_id !== 1;
+        node.classList.toggle('hidden', node.hidden);
+      });
     document
       .querySelectorAll('.user > span:not(.user-arrow)')
       .forEach((node) => {

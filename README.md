@@ -21,9 +21,10 @@ Se ainda não existir .env, copie .env.example e configure DATABASE_URL, JWT_SEC
     npm.cmd run db:migrate
     npm.cmd run auth:bootstrap
     npm.cmd run build:frontend
+    npm.cmd run build
     npm.cmd run start:prod
 
-`start:prod` compila a API automaticamente antes de iniciar. Mantenha somente uma instância na porta 3000; para reiniciar, encerre a anterior com Ctrl+C.
+`start:prod` inicia o artefato `dist/main.js`, sem recompilar. Execute `npm run build:release` para gerar Prisma e compilar front e API antes de uma nova release. Mantenha somente uma instância na porta 3000; para reiniciar, encerre a anterior com Ctrl+C.
 
 O bootstrap cria somente o primeiro administrador local. Não altera usuários nem senhas existentes. As credenciais iniciais ficam no arquivo local ignorado .tmp/admin-local.json.
 
@@ -62,6 +63,10 @@ O sistema exige comunicação com o servidor para gravar operações. O cadastro
 test:stock usa um banco temporário sinstock_test_* com MySQL real, migrações e navegador. O banco é removido ao terminar. SMTP é substituído nos testes, sem envio real de mensagens. O usuário do banco precisa poder criar/remover esse banco temporário.
 
 ## Documentação
+
+- [Implantação Oracle Always Free, atualização e restauração](docs/oracle-cloud.md)
+- [Resultados da preparação para produção](docs/validacao-oracle.md)
+- [Auditoria e exposição das dependências](docs/dependencias-producao.md)
 
 - [Requisitos do PDF e decisões confirmadas](docs/requisitos-documentacao.md)
 - [Estado da implementação](docs/implementacao-status.md)

@@ -21,11 +21,16 @@ export class MailService {
         this.transporter = nodemailer.createTransport(config.transport);
         this.from = config.from;
       }
-    } catch {
+    } catch (error) {
+      if (process.env.NODE_ENV === 'production') throw error;
       this.logger.warn(
         'SMTP inválido. Confira o .env com npm run smtp:verify.',
       );
     }
+  }
+
+  onModuleDestroy() {
+    this.transporter?.close();
   }
 
   async enviarEmail(opcoes: OpcoesEmail): Promise<boolean> {

@@ -27,18 +27,11 @@ const dumpOptions = [
 ];
 
 function configuration() {
-  const url = new URL(process.env.DATABASE_URL || '');
-  const database = decodeURIComponent(url.pathname.slice(1));
-  if (url.protocol !== 'mysql:' || !database || !url.username)
-    throw new Error('Configure um DATABASE_URL MySQL com usuário e banco.');
+  const { database, ...connection } =
+    require('./mysql-config.cjs').mysqlConfig();
   return {
     database,
-    connection: {
-      host: url.hostname,
-      port: Number(url.port || 3306),
-      user: decodeURIComponent(url.username),
-      password: decodeURIComponent(url.password),
-    },
+    connection,
   };
 }
 
@@ -71,6 +64,13 @@ function runMysql(name, connection, args, input = 'ignore') {
         '--host=' + connection.host,
         '--port=' + connection.port,
         '--user=' + connection.user,
+        ...(connection.allowPublicKeyRetrieval ? ['--get-server-public-key'] : []),
+        ...(connection.ssl
+          ? [
+              '--ssl-mode=VERIFY_IDENTITY',
+              '--ssl-ca=' + process.env.DATABASE_SSL_CA,
+            ]
+          : ['--ssl-mode=DISABLED']),
         ...args,
       ],
       {
@@ -100,10 +100,12 @@ async function* dumpLines(raw) {
   for await (const line of lines) {
     // Prisma's original one-statement SIGNAL triggers retain a statement
     // terminator that MySQL rejects inside mysqldump's executable comment.
-    yield line.replace(
-      /^(\/\*!50003 CREATE\*\/ .*\/\*!50003 TRIGGER .* FOR EACH ROW SIGNAL .*); (\*\/;;)$/,
-      '$1 $2',
-    ) + '\n';
+    yield (
+      line.replace(
+        /^(\/\*!50003 CREATE\*\/ .*\/\*!50003 TRIGGER .* FOR EACH ROW SIGNAL .*); (\*\/;;)$/,
+        '$1 $2',
+      ) + '\n'
+    );
   }
 }
 
@@ -280,7 +282,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error.message);
+main().catch(() => {
+  console.error(
+    'Backup/restauração falhou. Verifique configuração, acesso, ferramentas e manifesto.',
+  );
   process.exitCode = 1;
 });

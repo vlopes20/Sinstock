@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { environmentFile } from './common/project-paths';
+import { validateEnvironment } from './common/production.config';
+import { HealthController } from './common/health.controller';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -34,6 +36,7 @@ import { ConfiguracoesModule } from './configuracoes/configuracoes.module';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: environmentFile,
+      validate: validateEnvironment,
     }),
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
@@ -71,6 +74,7 @@ import { ConfiguracoesModule } from './configuracoes/configuracoes.module';
     MailModule,
     ChamadosModule,
   ],
+  controllers: [HealthController],
   providers: [
     {
       provide: APP_GUARD,

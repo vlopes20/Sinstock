@@ -91,7 +91,7 @@ Permaneça na raiz do projeto e execute:
 npm.cmd run start:prod
 ```
 
-O comando `start:prod` executa o build automaticamente antes de iniciar o servidor; você também pode usá-lo sozinho. A compilação gera os metadados de injeção exigidos pelo NestJS. Não use `tsx` para iniciar esta aplicação: ele não emite esses metadados. Os caminhos do NestJS foram corrigidos para `backend/src/`. Para desenvolver com recompilação automática, você também pode usar `npm.cmd run start:dev`.
+O comando `start:prod` inicia o artefato já compilado; execute `npm.cmd run build:release` antes da primeira inicialização ou após alterar o código. A compilação gera os metadados de injeção exigidos pelo NestJS. Não use `tsx` para iniciar esta aplicação: ele não emite esses metadados. Os caminhos do NestJS foram corrigidos para `backend/src/`. Para desenvolver com recompilação automática, você também pode usar `npm.cmd run start:dev`.
 
 Mantenha o terminal aberto enquanto usa o sistema. Aguarde a mensagem de aplicação rodando na porta 3000.
 
@@ -126,7 +126,7 @@ npm.cmd run start:prod
 
 3. Acesse **http://localhost:3000/frontend/** e faça login.
 
-Para encerrar o servidor, pressione **Ctrl+C** no terminal. Para iniciá-lo novamente, repita o comando acima; ele recompila o servidor automaticamente. O servidor não inicia automaticamente quando o Windows é ligado.
+Para encerrar o servidor, pressione **Ctrl+C** no terminal. Para iniciá-lo novamente, repita o comando acima; ele reutiliza o artefato compilado. O servidor não inicia automaticamente quando o Windows é ligado.
 
 ## 9. Problemas comuns
 

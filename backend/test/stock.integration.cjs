@@ -55,10 +55,8 @@ before(
   async () => {
     const source = new URL(originalUrl);
     adminConnection = await mysql.createConnection({
-      host: source.hostname,
-      port: Number(source.port || 3306),
-      user: decodeURIComponent(source.username),
-      password: decodeURIComponent(source.password),
+      ...require('../scripts/mysql-config.cjs').mysqlConfig(originalUrl),
+      database: undefined,
     });
     assert.match(database, /^sinstock_test_[0-9]+_[a-f0-9]+$/);
     await adminConnection.query(
