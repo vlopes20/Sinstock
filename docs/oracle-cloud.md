@@ -112,12 +112,26 @@ Fornecer senhas em sessão administrativa local sem histórico SQL
 nunca como argumentos CLI ou commits. Concluir a configuração administrativa
 inicial do MySQL antes de abrir a aplicação e restringir os arquivos do servidor.
 Não usar os valores REPLACE dos exemplos. Percent-encode em usuário/senha do URL.
-Criar `/etc/sinstock` com modo 0750. `app.env` deve ser root:root 0600;
-systemd lê antes de trocar de usuário. Não colocar `.env` dentro das releases.
+Usar o grupo exclusivo `sinstock-backup` para o backup. `/etc/sinstock` fica
+root:sinstock-backup 0710: o grupo pode atravessar o diretório, mas não listar
+seu conteúdo nem gravar nele. Não adicionar a aplicação ou usuários comuns a
+esse grupo. `app.env` e `backup.env` permanecem root:root 0600; o systemd lê
+esses arquivos antes de trocar de usuário. Somente `restic-password` recebe
+leitura pelo grupo, como descrito na seção de backup. Não colocar `.env` dentro
+das releases.
 
 ```sh
-sudo install -d -m 750 /etc/sinstock
-sudo install -m 600 deploy/app.env.example /etc/sinstock/app.env
+sudo groupadd --system --force sinstock-backup
+if ! id -u sinstock-backup >/dev/null 2>&1; then
+    sudo useradd --system --gid sinstock-backup --home-dir /nonexistent --shell /sbin/nologin sinstock-backup
+fi
+sudo install -d -o root -g sinstock-backup -m 0710 /etc/sinstock
+# Copiar o exemplo somente se ainda não houver configuração.
+if ! sudo test -e /etc/sinstock/app.env; then
+    sudo install -o root -g root -m 0600 deploy/app.env.example /etc/sinstock/app.env
+fi
+sudo chown root:root /etc/sinstock/app.env
+sudo chmod 0600 /etc/sinstock/app.env
 sudoedit /etc/sinstock/app.env
 ```
 
@@ -315,14 +329,71 @@ restauração. Sem esse destino externo configurado, recuperação ainda está b
 O destino OCI é fora da VM, mas permanece na mesma conta: exportar periodicamente
 uma cópia cifrada para dispositivo local sob controle do usuário, sem custo de serviço.
 
-Criar `/var/backups/sinstock` e `/var/cache/sinstock-restic` como sinstock-backup
-0700. `backup.env` root:root 0600 é lido pelo systemd; `restic-password`
-root:sinstock-backup 0640. Inicializar uma vez com essas variáveis (sem imprimi-las):
-`restic init`. O script é executado por timer, não por shell sourcing de segredos.
-Para comandos manuais, carregar EnvironmentFile por unidade transitória systemd:
+O serviço já define `User=sinstock-backup` e `Group=sinstock-backup`. Preparar os
+diretórios e arquivos abaixo após a configuração de grupo da seção anterior.
+Os comandos também corrigem as permissões de uma instalação existente sem
+sobrescrever suas configurações ou a senha restic:
 
 ```sh
-sudo systemd-run --wait --pipe --collect --uid=sinstock-backup --property=EnvironmentFile=/etc/sinstock/backup.env /usr/bin/restic init
+sudo install -d -o root -g sinstock-backup -m 0710 /etc/sinstock
+sudo install -d -o sinstock-backup -g sinstock-backup -m 0700 /var/backups/sinstock /var/cache/sinstock-restic
+if ! sudo test -e /etc/sinstock/backup.env; then
+    sudo install -o root -g root -m 0600 deploy/backup.env.example /etc/sinstock/backup.env
+fi
+sudo chown root:root /etc/sinstock/app.env /etc/sinstock/backup.env
+sudo chmod 0600 /etc/sinstock/app.env /etc/sinstock/backup.env
+sudoedit /etc/sinstock/backup.env
+```
+
+Somente para um **repositório restic novo**, criar a senha aleatória diretamente
+no arquivo, sem exibi-la. É necessário OpenSSL no sistema. Se o repositório já
+existir e o arquivo tiver sido perdido, recuperar a senha original do gerenciador
+seguro; não gerar outra senha para tentar acessar esse repositório. Não usar
+`set -x` nem copiar a senha para logs, argumentos de processos ou Git.
+
+```sh
+if ! sudo test -e /etc/sinstock/restic-password; then
+    sudo sh -eu -c 'umask 077; set -C; openssl rand -base64 48 > /etc/sinstock/restic-password'
+fi
+sudo chown root:sinstock-backup /etc/sinstock/restic-password
+sudo chmod 0640 /etc/sinstock/restic-password
+```
+
+Guardar a mesma senha fora da VM no gerenciador seguro. Novos arquivos de
+segredo em `/etc/sinstock` devem continuar root:root 0600; não usar chmod/chown
+recursivo para conceder acesso ao grupo.
+
+Validar os acessos com a mesma identidade de usuário/grupo da unidade, sem ler
+ou imprimir o conteúdo dos segredos. O comando deve terminar com status zero:
+
+```sh
+sudo -u sinstock-backup -g sinstock-backup -- sh -eu -c '
+    test -x /etc/sinstock
+    test ! -r /etc/sinstock
+    test -r /etc/sinstock/restic-password
+    test -s /etc/sinstock/restic-password
+    test ! -w /etc/sinstock/restic-password
+    test ! -r /etc/sinstock/app.env
+    test ! -r /etc/sinstock/backup.env
+    printf "%s\n" "Permissões do backup verificadas."
+'
+sudo stat -c '%U:%G %a %n' /etc/sinstock /etc/sinstock/app.env /etc/sinstock/backup.env /etc/sinstock/restic-password
+```
+
+O stat deve mostrar, respectivamente, root:sinstock-backup 710, root:root 600,
+root:root 600 e root:sinstock-backup 640. Se SELinux impedir o acesso, investigar
+as negações e a política aplicável; não desabilitar SELinux nem ampliar modos
+como contorno. **Verificação Linux pendente nesta revisão:** o ambiente disponível
+é Windows e não possui WSL instalado. Os comandos acima foram revisados, mas
+não foram executados como sinstock-backup nem dentro do serviço systemd.
+
+Inicializar uma única vez com essas variáveis (sem imprimi-las): `restic init`.
+O script é executado por timer, não por shell sourcing de segredos. Para comandos
+manuais, carregar EnvironmentFile por unidade transitória systemd, explicitando
+o mesmo grupo da unidade persistente:
+
+```sh
+sudo systemd-run --wait --pipe --collect --uid=sinstock-backup --gid=sinstock-backup --property=EnvironmentFile=/etc/sinstock/backup.env /usr/bin/restic init
 sudo install -m 644 deploy/systemd/sinstock-backup.* /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl start sinstock-backup.service
