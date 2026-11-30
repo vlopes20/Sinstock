@@ -2,7 +2,10 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsNotEmpty, IsString, Length } from 'class-validator';
 
 export class ConsultaCoordenadasDto {
-  @ApiProperty({ description: 'Logradouro / Nome da rua', example: 'Avenida Paulista' })
+  @ApiProperty({
+    description: 'Logradouro / Nome da rua',
+    example: 'Avenida Paulista',
+  })
   @IsString()
   @IsNotEmpty()
   logradouro!: string;

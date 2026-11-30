@@ -15,7 +15,7 @@ import {
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { PaginacaoFiltroDto } from '../../common/dto/paginacao-filtro.dto';
-import { parseBoolean } from '../../common/boolean.transform';
+import { parseBooleanProperty } from '../../common/boolean.transform';
 export class CriarChamadoDto {
   @IsOptional() @IsUUID() request_id?: string;
   @IsString() @IsNotEmpty() @MaxLength(150) titulo: string;
@@ -42,13 +42,13 @@ export class FaqDto {
   @IsString() @IsNotEmpty() @MaxLength(20000) resposta: string;
   @IsOptional() @IsInt() @Min(0) ordem?: number;
   @IsOptional()
-  @Transform(({ obj, key }) => parseBoolean(obj[key]))
+  @Transform(parseBooleanProperty)
   @IsBoolean()
   ativo?: boolean;
 }
 export class FiltroFaqDto extends PaginacaoFiltroDto {
   @IsOptional()
-  @Transform(({ obj, key }) => parseBoolean(obj[key]))
+  @Transform(parseBooleanProperty)
   @IsBoolean()
   todos?: boolean;
 }

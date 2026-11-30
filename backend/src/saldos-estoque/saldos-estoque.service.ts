@@ -54,7 +54,7 @@ export class SaldosEstoqueService {
     const { pagina = 1, limite = 10 } = paginationDto;
     const skip = (pagina - 1) * limite;
 
-    const where: any = {};
+    const where: Prisma.saldos_estoqueWhereInput = {};
     if (filialId) where.filial_id = filialId;
     if (produtoId) where.produto_id = produtoId;
     if (paginationDto.busca)

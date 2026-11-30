@@ -49,7 +49,7 @@ export class ExcelService {
       if (rowNumber > 1) {
         row.height = 20;
         row.alignment = { vertical: 'middle', horizontal: 'left' };
-        
+
         row.eachCell((cell) => {
           cell.border = {
             top: { style: 'thin', color: { argb: 'E2E8F0' } },

@@ -7,6 +7,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { UsersService } from '../../usuario/users.service';
+import { isRecord } from '../../common/object';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -21,14 +22,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: any) {
+  async validate(payload: unknown) {
+    if (!isRecord(payload)) throw new UnauthorizedException();
     if (payload.isPreAuth === true) {
       throw new UnauthorizedException(
         'Token de pré-autenticação não autorizado para esta rota.',
       );
     }
 
-    if (!Number.isInteger(payload.sub)) throw new UnauthorizedException();
+    if (typeof payload.sub !== 'number' || !Number.isInteger(payload.sub))
+      throw new UnauthorizedException();
     const user = await this.users
       .findByIdWithSecrets(payload.sub)
       .catch((error) => {

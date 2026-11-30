@@ -1,18 +1,19 @@
-
 import { Injectable } from '@nestjs/common';
+import * as pdfmake from 'pdfmake';
+import type { TDocumentDefinitions } from 'pdfmake/interfaces';
+import type { Prisma } from '@prisma/client';
+
+type ReportCell =
+  string | number | boolean | Date | Prisma.Decimal | null | undefined;
 
 export type ColunaDef =
-  | string
-  | { header: string; key?: string; width?: number | string };
+  string | { header: string; key?: string; width?: number | string };
 
 @Injectable()
 export class PdfService {
-  private pdfmake: any;
+  private readonly pdfmake = pdfmake;
 
   constructor() {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    this.pdfmake = require('pdfmake');
-
     this.pdfmake.addFonts({
       Roboto: {
         normal: 'Helvetica',
@@ -39,7 +40,7 @@ export class PdfService {
   /**
    * Gera um Buffer a partir da definição de um documento PDF.
    */
-  async gerarBuffer(docDefinition: any): Promise<Buffer> {
+  async gerarBuffer(docDefinition: TDocumentDefinitions): Promise<Buffer> {
     const pdf = this.pdfmake.createPdf(docDefinition);
     const buffer = await pdf.getBuffer();
 
@@ -53,7 +54,7 @@ export class PdfService {
   async gerarRelatorioTabela(
     titulo: string,
     colunas: ColunaDef[],
-    dados: (any[] | Record<string, any>)[],
+    dados: (ReportCell[] | Record<string, ReportCell>)[],
     orientacao: 'portrait' | 'landscape' = 'portrait',
   ): Promise<Buffer> {
     const headers = colunas.map((col) =>
@@ -75,25 +76,20 @@ export class PdfService {
     const linhasFormatadas: string[][] = dados.map((item) => {
       if (Array.isArray(item)) {
         return item.map((celula) =>
-          celula !== null && celula !== undefined
-            ? String(celula)
-            : '',
+          celula !== null && celula !== undefined ? String(celula) : '',
         );
       }
 
       return colunas.map((col) => {
-        const key =
-          typeof col === 'object' && col.key ? col.key : null;
+        const key = typeof col === 'object' && col.key ? col.key : null;
 
         const valor = key && item ? item[key] : '';
 
-        return valor !== null && valor !== undefined
-          ? String(valor)
-          : '';
+        return valor !== null && valor !== undefined ? String(valor) : '';
       });
     });
 
-    const docDefinition = {
+    const docDefinition: TDocumentDefinitions = {
       pageOrientation: orientacao,
       content: [
         {

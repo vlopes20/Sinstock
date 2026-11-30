@@ -24,7 +24,7 @@ export class FornecedoresService {
             OR: [
               { nome_juridico: { contains: dto.busca } },
               { nome_fantasia: { contains: dto.busca } },
-              { cnpj: { contains: dto.busca.replace(/[.\/-]/g, '') } },
+              { cnpj: { contains: dto.busca.replace(/[./-]/g, '') } },
               { contato: { contains: dto.busca } },
               { email: { contains: dto.busca } },
               { cidade: { contains: dto.busca } },

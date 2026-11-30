@@ -28,7 +28,9 @@ export class ClientesService {
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002') {
-          throw new ConflictException('O e-mail ou CPF/CNPJ informado já está cadastrado.');
+          throw new ConflictException(
+            'O e-mail ou CPF/CNPJ informado já está cadastrado.',
+          );
         }
       }
       throw new InternalServerErrorException('Erro ao cadastrar o cliente.');
@@ -119,7 +121,9 @@ export class ClientesService {
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2002') {
-          throw new ConflictException('O e-mail ou CPF/CNPJ informado já pertence a outro cliente.');
+          throw new ConflictException(
+            'O e-mail ou CPF/CNPJ informado já pertence a outro cliente.',
+          );
         }
       }
       throw new InternalServerErrorException('Erro ao atualizar o cliente.');
@@ -136,7 +140,9 @@ export class ClientesService {
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError) {
         if (error.code === 'P2003') {
-          throw new BadRequestException('Não é possível excluir o cliente pois ele possui pedidos vinculados.');
+          throw new BadRequestException(
+            'Não é possível excluir o cliente pois ele possui pedidos vinculados.',
+          );
         }
       }
       throw new InternalServerErrorException('Erro ao excluir o cliente.');

@@ -13,10 +13,10 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { parseBoolean } from '../../common/boolean.transform';
+import { parseBooleanProperty } from '../../common/boolean.transform';
 export class CreateFornecedorDto {
   @IsString() @IsNotEmpty() @MaxLength(150) nome_juridico: string;
-  @Transform(({ value }) =>
+  @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.replace(/\D/g, '') : value,
   )
   @IsString()
@@ -37,7 +37,7 @@ export class CreateFornecedorDto {
   @IsOptional() @IsInt() @Min(0) prazo_entrega?: number;
   @IsOptional() @IsString() @MaxLength(100) condicao_pagamento?: string;
   @IsOptional()
-  @Transform(({ obj, key }) => parseBoolean(obj[key]))
+  @Transform(parseBooleanProperty)
   @IsBoolean()
   ativo?: boolean;
   @IsOptional() @IsString() @MaxLength(5000) observacoes?: string;

@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { parseBoolean } from '../../common/boolean.transform';
+import { parseBooleanProperty } from '../../common/boolean.transform';
 import {
   IsBoolean,
   IsDateString,
@@ -19,7 +19,7 @@ export class FiltroProdutosDto extends PaginacaoFiltroDto {
   categoria_id?: number;
 
   @IsOptional()
-  @Transform(({ obj, key }) => parseBoolean(obj[key]))
+  @Transform(parseBooleanProperty)
   @IsBoolean()
   apenas_estoque_baixo?: boolean;
 
@@ -34,7 +34,7 @@ export class FiltroProdutosDto extends PaginacaoFiltroDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) filial_id?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) fornecedor_id?: number;
   @IsOptional()
-  @Transform(({ obj, key }) => parseBoolean(obj[key]))
+  @Transform(parseBooleanProperty)
   @IsBoolean()
   ativo?: boolean;
 

@@ -412,7 +412,7 @@ export class NotasFiscaisEntradaService {
               data_validade: lote.data_validade.toISOString(),
             },
             dadosNovos: {
-              ...JSON.parse(JSON.stringify(dto)),
+              ...dto,
               data_validade: expiry.toISOString(),
             },
           },

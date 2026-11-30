@@ -1,14 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConsultaAuditoriaDto } from './dto/consulta-auditoria.dto';
+import { Prisma } from '@prisma/client';
+import { serializeJson } from '../common/json';
 
 export interface CriarLogDto {
   usuarioId?: string;
   acao: string;
   recurso: string;
   recursoId?: string;
-  dadosAnteriores?: any;
-  dadosNovos?: any;
+  dadosAnteriores?: unknown;
+  dadosNovos?: unknown;
   ip?: string;
   userAgent?: string;
 }
@@ -25,10 +27,10 @@ export class AuditoriaService {
         recurso: dados.recurso,
         recursoId: dados.recursoId ?? null,
         dadosAnteriores: dados.dadosAnteriores
-          ? JSON.parse(JSON.stringify(dados.dadosAnteriores))
+          ? serializeJson(dados.dadosAnteriores)
           : undefined,
         dadosNovos: dados.dadosNovos
-          ? JSON.parse(JSON.stringify(dados.dadosNovos))
+          ? serializeJson(dados.dadosNovos)
           : undefined,
         ip: dados.ip ?? null,
         userAgent: dados.userAgent ?? null,
@@ -49,7 +51,7 @@ export class AuditoriaService {
     } = filtros;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.LogAuditoriaEstoqueWhereInput = {};
 
     if (usuarioId) where.usuarioId = usuarioId;
     if (acao) where.acao = acao;

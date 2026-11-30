@@ -1,5 +1,10 @@
 # Preparação Oracle — evidências de 30/11/2026
 
+Atualização posterior: o impedimento de lint registrado nesta etapa foi
+corrigido. Veja a [validação de lint](lint-validacao.md): zero erros e avisos,
+com nova execução de build, testes e integrações. Os resultados abaixo
+preservam o histórico da preparação anterior.
+
 Branch local: `chore/oracle-always-free`, criada de `develop` em `ea563d4`.
 A referência local main era `15ae1a9`. A árvore estava limpa antes do trabalho.
 Não foi localizado AGENTS.md no projeto ou nos diretórios ancestrais consultados.

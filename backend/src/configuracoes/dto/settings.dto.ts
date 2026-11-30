@@ -12,7 +12,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { parseBoolean } from '../../common/boolean.transform';
+import { parseBooleanProperty } from '../../common/boolean.transform';
 export class CompanySettingsDto {
   @IsOptional() @IsString() @MaxLength(150) nome?: string;
   @IsOptional() @IsString() @MaxLength(20) cnpj?: string;
@@ -33,15 +33,15 @@ export class StockSettingsDto {
 }
 export class PreferencesDto {
   @IsOptional()
-  @Transform(({ obj, key }) => parseBoolean(obj[key]))
+  @Transform(parseBooleanProperty)
   @IsBoolean()
   notificar_estoque?: boolean;
   @IsOptional()
-  @Transform(({ obj, key }) => parseBoolean(obj[key]))
+  @Transform(parseBooleanProperty)
   @IsBoolean()
   notificar_validade?: boolean;
   @IsOptional()
-  @Transform(({ obj, key }) => parseBoolean(obj[key]))
+  @Transform(parseBooleanProperty)
   @IsBoolean()
   logout_inativo?: boolean;
   @IsOptional() @IsInt() @IsIn([10, 20, 50, 100]) itens_por_pagina?: number;

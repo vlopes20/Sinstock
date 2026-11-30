@@ -30,6 +30,19 @@ function setup() {
   };
 }
 describe('Session authorization with fictional users', () => {
+  it.each([null, [], 'invalid', 42])(
+    'rejects a non-object token payload %j before lookup',
+    async (payload) => {
+      const { jwt, pre, find } = setup();
+      await expect(jwt.validate(payload)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      await expect(pre.validate(payload)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(find).not.toHaveBeenCalled();
+    },
+  );
   it('rejects pre-auth token on complete authentication before lookup', async () => {
     const { jwt, find } = setup();
     await expect(

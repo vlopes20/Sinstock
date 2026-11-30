@@ -9,7 +9,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
-import { parseBoolean } from '../../common/boolean.transform';
+import { parseBooleanProperty } from '../../common/boolean.transform';
 export class CreateProdutoDto {
   @IsInt() @Min(1) categoria_id: number;
   @IsString() @IsNotEmpty() @MaxLength(150) nome: string;
@@ -24,7 +24,7 @@ export class CreateProdutoDto {
   @IsOptional() @IsString() @MaxLength(100) sku?: string;
   @IsOptional() @IsString() @IsNotEmpty() @MaxLength(20) unidade?: string;
   @IsOptional()
-  @Transform(({ obj, key }) => parseBoolean(obj[key]))
+  @Transform(parseBooleanProperty)
   @IsBoolean()
   ativo?: boolean;
   @IsOptional() @IsString() @MaxLength(5000) observacao?: string;

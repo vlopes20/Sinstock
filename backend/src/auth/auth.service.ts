@@ -239,14 +239,20 @@ export class AuthService {
     const user = await this.usersService.findByIdWithSecrets(userId);
     if (!user?.ativo)
       throw new UnauthorizedException('Usuário não encontrado ou inativo.');
-    const {
-      senha_hash,
-      twoFactorSecret,
-      token_2fa,
-      token_expiracao,
-      auth_version,
-      ...profile
-    } = user;
-    return profile;
+    return {
+      id: user.id,
+      nome: user.nome,
+      email: user.email,
+      telefone: user.telefone,
+      perfil_id: user.perfil_id,
+      ativo: user.ativo,
+      criado_em: user.criado_em,
+      atualizado_em: user.atualizado_em,
+      isTwoFactorEnable: user.isTwoFactorEnable,
+      two_factor_method: user.two_factor_method,
+      ultimo_acesso: user.ultimo_acesso,
+      preferencias: user.preferencias,
+      perfis: user.perfis,
+    };
   }
 }
