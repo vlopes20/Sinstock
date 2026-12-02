@@ -54,14 +54,16 @@ export function northflankProxyMiddleware(
       next();
       return;
     }
-    if (trusted) {
-      if (typeof external !== 'string' || !isIP(external)) {
-        res.status(400).json({ message: 'Origem do ingresso inválida.' });
-        return;
-      }
-      req.headers['x-forwarded-for'] = normalizeIp(external);
-      req.headers['x-forwarded-proto'] = 'https';
+    if (!trusted) {
+      res.status(403).json({ message: 'Acesso negado.' });
+      return;
     }
+    if (typeof external !== 'string' || !isIP(external)) {
+      res.status(400).json({ message: 'Origem do ingresso inválida.' });
+      return;
+    }
+    req.headers['x-forwarded-for'] = normalizeIp(external);
+    req.headers['x-forwarded-proto'] = 'https';
     next();
   };
 }

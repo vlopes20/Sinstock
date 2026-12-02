@@ -101,11 +101,16 @@ do container; a identidade em tráfego privado não é garantida. Por isso não
 foram configurados trust proxy=true, saltos fixos ou CIDR privado inteiro.
 
 `TRUST_PROXY_IPS` aceita **IPs exatos** dos peers de ingresso verificados.
-A API usa o header externo apenas se o socket vem desses peers, substitui XFF
-por esse único IP e ignora os headers encaminhados vindos de outros sockets.
-Header ausente/inválido vindo de peer confiável retorna 400. Express req.ip e
-o Throttler existente usam a identidade resultante. Saúde interna pode acessar
-diretamente sem confiar em headers. Não cadastrar o IP do navegador nesta lista.
+A API remove os headers encaminhados recebidos e, nas rotas da aplicação,
+recusa com **403** qualquer socket fora dessa lista, sem expor IPs, headers ou
+configuração. Isso inclui requisições internas às demais rotas: elas também
+precisam passar pelo ingresso verificado. Somente `/health/live` e
+`/health/ready` dispensam identidade do ingresso e permanecem acessíveis para
+probes internos. Para peers confiáveis, header externo ausente, inválido ou
+múltiplo retorna 400; quando único e válido, ele reconstrói XFF e o protocolo
+HTTPS. Express req.ip e o Throttler existente usam a identidade resultante.
+Não cadastrar o IP do navegador nesta lista. A topologia local mantém seu
+comportamento anterior, sem aplicar esse middleware.
 
 **Pendente no hospedado:** identificar e confirmar com Northflank a exclusividade
 e estabilidade desses peers; observar um IP uma vez não comprova essa propriedade.
@@ -132,8 +137,11 @@ Procedimento futuro de medição (sem carregar aplicação/segredos do banco):
    antes de vincular secrets. Não manter probe ao lado da API.
 5. No ensaio da API, usar limite pequeno temporário e comprovar 429 para o mesmo
    cliente, independência entre clientes, e que headers forjados não contornam
-   limite. Restaurar THROTTLE_LIMIT=100. Se mudar peer, rever a lista; falhar
-   fechado/restrito até verificar, sem liberar CIDR como contorno.
+   limite. Restaurar THROTTLE_LIMIT=100. Se o IP do ingresso mudar, as rotas da
+   aplicação retornarão 403 até nova verificação de exclusividade/estabilidade
+   e atualização de TRUST_PROXY_IPS, com reinício da aplicação. Os health checks
+   continuam acessíveis; saúde positiva não comprova acesso público funcional.
+   Apenas observar o novo IP não autoriza incluí-lo. Não liberar CIDR como contorno.
 
 ## Variáveis e secrets
 

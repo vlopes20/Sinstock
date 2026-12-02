@@ -36,11 +36,15 @@ describe('Northflank topology and client identity', () => {
     expect(() => deploymentConfig({ ...env, ...change })).toThrow();
   });
   function server(trusted: string[]) {
-    const ips = new Set(trusted);
+    const { trustedIps: ips } = deploymentConfig({
+      ...env,
+      TRUST_PROXY_IPS: trusted.join(','),
+    });
     const app = express();
     app.set('trust proxy', (ip: string) => ips.has(normalizeIp(ip)));
     app.use(northflankProxyMiddleware(ips));
     app.get('/health/live', (_req, res) => res.json({ status: 'ok' }));
+    app.get('/health/ready', (_req, res) => res.json({ status: 'ok' }));
     app.get('/', (req, res) => res.json({ ip: req.ip, secure: req.secure }));
     return app;
   }
@@ -51,27 +55,48 @@ describe('Northflank topology and client identity', () => {
       .set('X-Envoy-External-Address', '203.0.113.10')
       .set('X-Forwarded-For', '198.51.100.99, 10.0.0.1');
     expect(result.body).toEqual({ ip: '203.0.113.10', secure: true });
+    expect(result.status).toBe(200);
     const other = await request(app)
       .get('/')
       .set('X-Envoy-External-Address', '203.0.113.11');
     expect(other.body).toEqual({ ip: '203.0.113.11', secure: true });
   });
-  it('does not accept forwarded identity from internal/untrusted sockets', async () => {
+  it('refuses untrusted sockets despite forged forwarded headers without exposing details', async () => {
     const result = await request(server(['10.20.30.40']))
       .get('/')
       .set('X-Envoy-External-Address', '203.0.113.10')
       .set('X-Forwarded-For', '203.0.113.11')
-      .set('X-Forwarded-Proto', 'https');
-    const body: unknown = result.body;
-    if (
-      !body ||
-      typeof body !== 'object' ||
-      !('ip' in body) ||
-      typeof body.ip !== 'string'
-    )
-      throw new Error('Resposta de teste sem IP.');
-    expect(body).toEqual({ ip: body.ip, secure: false });
-    expect(normalizeIp(body.ip)).toBe('127.0.0.1');
+      .set('X-Forwarded-Proto', 'https')
+      .set('X-Forwarded-Host', 'forged.example.test');
+    expect(result.status).toBe(403);
+    expect(result.body).toEqual({ message: 'Acesso negado.' });
+  });
+  it('also refuses untrusted application requests without forwarded headers', async () => {
+    const result = await request(server(['10.20.30.40'])).get('/');
+    expect(result.status).toBe(403);
+    expect(result.body).toEqual({ message: 'Acesso negado.' });
+  });
+  it('rejects trusted peers with an absent external identity', async () => {
+    const result = await request(server(['127.0.0.1'])).get('/');
+    expect(result.status).toBe(400);
+    expect(result.body).toEqual({ message: 'Origem do ingresso inválida.' });
+  });
+  it('rejects duplicate external identity headers', async () => {
+    const result = await request(server(['127.0.0.1']))
+      .get('/')
+      .set({
+        'X-Envoy-External-Address': ['203.0.113.10', '203.0.113.11'],
+      });
+    expect(result.status).toBe(400);
+    expect(result.body).toEqual({ message: 'Origem do ingresso inválida.' });
+  });
+  it('normalizes IPv4-mapped IPv6 peers and external identities', async () => {
+    expect(normalizeIp('::ffff:127.0.0.1')).toBe('127.0.0.1');
+    const result = await request(server(['::ffff:127.0.0.1']))
+      .get('/')
+      .set('X-Envoy-External-Address', '::ffff:203.0.113.10');
+    expect(result.status).toBe(200);
+    expect(result.body).toEqual({ ip: '203.0.113.10', secure: true });
   });
   it.each(['invalid', '203.0.113.10, 203.0.113.11', ''])(
     'rejects missing/ambiguous edge identity: %s',
@@ -82,11 +107,16 @@ describe('Northflank topology and client identity', () => {
       expect(result.status).toBe(400);
     },
   );
-  it('allows generic platform health probes without trusting forwarded identity', async () => {
-    const result = await request(server(['127.0.0.1'])).get('/health/live');
-    expect(result.status).toBe(200);
-    expect(result.body).toEqual({ status: 'ok' });
-  });
+  it.each(['/health/live', '/health/ready'])(
+    'allows %s from trusted and untrusted probes without external identity',
+    async (path) => {
+      for (const trusted of [['127.0.0.1'], ['10.20.30.40']]) {
+        const result = await request(server(trusted)).get(path);
+        expect(result.status).toBe(200);
+        expect(result.body).toEqual({ status: 'ok' });
+      }
+    },
+  );
 });
 
 describe('MySQL TLS: runtime and Prisma schema engine', () => {
