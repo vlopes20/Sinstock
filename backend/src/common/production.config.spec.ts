@@ -40,10 +40,10 @@ describe('production configuration', () => {
   it('preserves local development', () => {
     expect(validateEnvironment({ NODE_ENV: 'development' })).toBeDefined();
   });
-  it('refuses remote MySQL without a CA and URL bypass parameters', () => {
+  it('refuses remote MySQL without explicit TLS and URL bypass parameters', () => {
     expect(() =>
       databaseConfig({ DATABASE_URL: 'mysql://app:dummy@db.example.test/db' }),
-    ).toThrow('DATABASE_SSL_CA');
+    ).toThrow('DATABASE_TLS');
     expect(() =>
       databaseConfig({ DATABASE_URL: valid.DATABASE_URL + '?ssl=false' }),
     ).toThrow();

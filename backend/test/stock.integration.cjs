@@ -1210,7 +1210,11 @@ test(
 );
 
 test('dashboard and alerts use the same available stock and seven-day expiry boundary', async () => {
-  const today = new Date().toISOString().slice(0, 10);
+  // Fixtures follow the business date, including 21:00–23:59 São Paulo when
+  // the UTC calendar has already advanced to the next day.
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+  }).format(new Date());
   const validity = (days) =>
     new Date(new Date(today).getTime() + days * 86400000)
       .toISOString()

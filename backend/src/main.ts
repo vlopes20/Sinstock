@@ -7,14 +7,25 @@ import { AppModule } from './app.module';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { mountFrontend } from './common/frontend.setup';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
+import {
+  deploymentConfig,
+  normalizeIp,
+  northflankProxyMiddleware,
+} from './common/deployment.config';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
   const production = configService.get<string>('NODE_ENV') === 'production';
+  const deployment = deploymentConfig();
   app.enableShutdownHooks();
   app.disable('x-powered-by');
-  if (configService.get<string>('TRUST_PROXY') === 'loopback') {
+  if (deployment.topology === 'northflank') {
+    app.set('trust proxy', (ip: string) =>
+      deployment.trustedIps.has(normalizeIp(ip)),
+    );
+    app.use(northflankProxyMiddleware(deployment.trustedIps));
+  } else if (configService.get<string>('TRUST_PROXY') === 'loopback') {
     app.set('trust proxy', ['127.0.0.1/32', '::1/128']);
   }
 
@@ -74,7 +85,7 @@ async function bootstrap() {
   }
 
   const port = configService.get<number>('PORT', 3000);
-  await app.listen(port, production ? '127.0.0.1' : '0.0.0.0');
+  await app.listen(port, deployment.host);
 
   console.log(`🚀 Aplicação rodando em: http://localhost:${port}`);
   if (!production)

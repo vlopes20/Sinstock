@@ -1,4 +1,6 @@
 import { getSmtpConfig } from '../mail/smtp.config';
+import { deploymentConfig } from './deployment.config';
+import { databaseConfig } from '../prisma/mysql.config';
 
 export function validateEnvironment(env: Record<string, unknown>) {
   const value = (key: string) => {
@@ -14,6 +16,7 @@ export function validateEnvironment(env: Record<string, unknown>) {
     if (!Number.isInteger(n) || n < 1 || n > max)
       throw new Error(`${key} inválido.`);
   }
+  deploymentConfig(env as NodeJS.ProcessEnv);
   if (value('NODE_ENV') !== 'production') return env;
   const secret = value('JWT_SECRET');
   if (
@@ -36,6 +39,7 @@ export function validateEnvironment(env: Record<string, unknown>) {
     database.pathname.length < 2
   )
     throw new Error('DATABASE_URL MySQL inválida.');
+  databaseConfig(env as NodeJS.ProcessEnv);
   let frontend: URL;
   try {
     frontend = new URL(value('FRONTEND_URL'));
@@ -70,8 +74,6 @@ export function validateEnvironment(env: Record<string, unknown>) {
     throw new Error(
       'CORS_ORIGIN exige origens HTTPS explícitas incluindo o frontend.',
     );
-  if (value('TRUST_PROXY') && value('TRUST_PROXY') !== 'loopback')
-    throw new Error('TRUST_PROXY permitido: loopback (proxy local).');
   if (value('SMTP_ENABLED') !== 'true')
     throw new Error(
       'Produção exige SMTP_ENABLED=true para recuperação e 2FA por email.',

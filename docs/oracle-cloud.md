@@ -1,5 +1,8 @@
 # Hospedagem Oracle Always Free — SINSTOCK
 
+Alternativa anterior, preservada como referência. A preparação ativa está no
+[guia Northflank Sandbox](northflank.md); não misturar os passos das topologias.
+
 Preparação em 30/11/2026. Nenhum recurso foi criado e nenhum deploy foi feito.
 Resultados reais: [validação](validacao-oracle.md). Segurança de dependências:
 [auditoria](dependencias-producao.md).

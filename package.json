@@ -20,6 +20,8 @@
     "test:auth": "node --test --test-concurrency=1 backend/test/auth.integration.cjs",
     "test:stock": "node --test --test-concurrency=1 backend/test/stock.integration.cjs",
     "test:deployment": "node --test --test-concurrency=1 backend/test/deployment.integration.cjs",
+    "test:bootstrap-policy": "node --test backend/test/northflank-bootstrap.test.cjs",
+    "test:mysql-tls": "node --test backend/test/mysql-tls.integration.cjs",
     "stock:check": "node backend/scripts/check-stock-integrity.cjs",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",

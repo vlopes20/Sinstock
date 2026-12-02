@@ -64,7 +64,8 @@ test:stock usa um banco temporário sinstock_test_* com MySQL real, migrações 
 
 ## Documentação
 
-- [Implantação Oracle Always Free, atualização e restauração](docs/oracle-cloud.md)
+- [Preparação ativa: Northflank Sandbox, operação e pendências](docs/northflank.md)
+- [Oracle Always Free: alternativa anterior](docs/oracle-cloud.md)
 - [Resultados da preparação para produção](docs/validacao-oracle.md)
 - [Auditoria e exposição das dependências](docs/dependencias-producao.md)
 

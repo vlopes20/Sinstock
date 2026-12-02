@@ -7,17 +7,8 @@ const bcrypt = require('bcrypt');
 
 async function main() {
   const production = process.env.NODE_ENV === 'production';
-  const url = new URL(process.env.DATABASE_URL);
-  if (
-    !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ||
-    (production && !process.argv.includes('--production'))
-  ) {
-    throw new Error(
-      'Bootstrap exige MySQL local; produção exige --production e arquivo protegido.',
-    );
-  }
   const connection = await mysql.createConnection(
-    require('./mysql-config.cjs').mysqlConfig(),
+    require('./bootstrap-policy.cjs').bootstrapConfig(),
   );
   try {
     // Serialize concurrent CLI invocations before checking for an administrator.

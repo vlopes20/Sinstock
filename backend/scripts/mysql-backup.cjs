@@ -64,11 +64,15 @@ function runMysql(name, connection, args, input = 'ignore') {
         '--host=' + connection.host,
         '--port=' + connection.port,
         '--user=' + connection.user,
-        ...(connection.allowPublicKeyRetrieval ? ['--get-server-public-key'] : []),
+        ...(connection.allowPublicKeyRetrieval
+          ? ['--get-server-public-key']
+          : []),
         ...(connection.ssl
           ? [
               '--ssl-mode=VERIFY_IDENTITY',
-              '--ssl-ca=' + process.env.DATABASE_SSL_CA,
+              '--ssl-ca=' +
+                (process.env.DATABASE_SSL_CA ||
+                  '/etc/ssl/certs/ca-certificates.crt'),
             ]
           : ['--ssl-mode=DISABLED']),
         ...args,
