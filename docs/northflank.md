@@ -92,7 +92,49 @@ ao heap: NODE_OPTIONS=--max-old-space-size=320 em 512 MB é um ponto inicial,
 **não garantia**. Medir RSS/OOM em relatórios PDF/XLSX reais de teste e concorrentes;
 se exceder o gratuito, o cenário fica bloqueado, sem upgrade automático.
 
-## Proxy: verificação indispensável antes da API
+## Proxy: escolher explicitamente a política de identidade
+
+O exemplo de runtime usa **TRUST_PROXY=none**, com NODE_ENV=production,
+DEPLOYMENT_TOPOLOGY=northflank e bind 0.0.0.0 preservados. Esse modo não depende
+de IPs fixos do ingresso. Não preencher TRUST_PROXY_IPS: uma lista preenchida
+é recusada para evitar configuração ambígua. Não usar variável ausente como
+sinônimo de none: a escolha precisa ser explícita.
+Ao trocar do modo verificado, remover TRUST_PROXY_IPS também dos grupos de
+secrets/variáveis vinculados no painel; comentar o exemplo não remove um valor
+já injetado. Reiniciar a aplicação após a mudança de configuração.
+
+O Express recebe `trust proxy=false`. Antes dos guards/interceptors, a aplicação
+remove X-Forwarded-For, X-Forwarded-Proto, X-Forwarded-Host e
+X-Envoy-External-Address; nenhum deles define identidade, autorização, auditoria
+ou cotas. A identidade de rede vem do **socket remoto**. Não há bloqueio 403 por
+peer desconhecido nesse modo, inclusive quando o ingresso muda de endereço.
+JWT e permissões continuam obrigatórios nas rotas protegidas; isso não libera
+acesso anônimo ao estoque. Saúde e demais validações de produção permanecem.
+
+**Limitação aceita nesse modo:** clientes que chegam pelo mesmo peer do ingresso
+compartilham as cotas de requisição. O guard global e os limites específicos de
+autenticação permanecem ativos (por exemplo, login 10/minuto e recuperação
+3/minuto); não há identificação por IP público individual. Alterar headers não
+cria uma nova cota, mas tráfego legítimo de outros usuários pode consumir a cota
+compartilhada. Mudança do peer pode mudar a chave de limitação. Validar esse
+comportamento sob carga no Sandbox; não anunciar limitação por cliente público
+nesse modo e não desativar o throttling para contorná-lo.
+
+A busca dos usos de request encontrou req.ip no throttler e na auditoria
+(cujo fallback XFF fica removido em none), sem uso de req.protocol, req.secure
+ou req.hostname nas regras da aplicação. Com TLS terminado na borda, a conexão
+HTTP interna pode indicar protocol=http/secure=false. Host continua sendo entrada
+do cliente; não montar URLs públicas a partir dele. A recuperação de senha usa
+somente **FRONTEND_URL**, validada como HTTPS com caminho /frontend/ na
+inicialização. Manter a URL pública e CORS_ORIGIN explícitas, SMTP e TLS MySQL;
+Swagger continua desabilitado em produção. Nenhum desses controles depende de
+confiar nos headers de proxy.
+
+### Alternativa: TRUST_PROXY=northflank com IPs verificados
+
+O modo anterior continua disponível separadamente. Os requisitos de peers,
+probe e bloqueio descritos a seguir aplicam-se **apenas** a essa opção. Não
+executar o probe nem preencher uma lista para usar none.
 
 A [documentação de rede](https://northflank.com/docs/v1/application/network/networking-on-northflank)
 descreve TLS na borda, `X-Envoy-External-Address` substituído no ingresso público
@@ -163,8 +205,8 @@ variáveis desta tabela são **runtime**, salvo indicação de job; nenhum segre
 | JWT_SECRET | sim / **sim** | gerenciador seguro; 48+ caracteres aleatórios, alta diversidade, não exemplos; apenas web |
 | FRONTEND_URL | sim / não | https://<host-gerado>/frontend/; apenas web |
 | CORS_ORIGIN | sim / não | https://<host-gerado>, sem barra/caminho; origens explícitas separadas por vírgulas, incluindo frontend; web |
-| TRUST_PROXY | sim / não | northflank; web |
-| TRUST_PROXY_IPS | sim / não | lista de IPs exatos verificados conforme procedimento; web |
+| TRUST_PROXY | sim / não | none para identidade do socket, ou northflank para ingresso verificado; web |
+| TRUST_PROXY_IPS | condicional / não | exigida somente com TRUST_PROXY=northflank; ausente/vazia com none; web |
 | THROTTLE_TTL, THROTTLE_LIMIT | opcionais / não | 60000 ms e 100; web |
 | SMTP_ENABLED | sim / não | true; produção recusa desativação para preservar recuperação/2FA |
 | SMTP_HOST, SMTP_PORT, SMTP_SECURE | sim / não | provedor escolhido, 465/true ou 587/false; web |
@@ -454,8 +496,11 @@ leitura no caminho declarado. Testar runtime de fora do cwd com `--workdir /tmp`
 e comando `node /app/dist/main.js`, health/frontend e `docker stop --time 30`.
 Confirmar UID não zero e saída limpa, sem reter SSE/pool. Não executar build no restart.
 
-Faltam confirmação dos peers/proteção de ingresso, secrets de contas mínimas,
+Faltam secrets de contas mínimas,
 permissões de triggers/binlog no addon, URL pública final, escolha e teste de
 SMTP, recursos gratuitos mostrados no painel, backup externo disponível e ensaio
-Linux/Docker. **Código preparado para revisão; liberação do ensaio público ainda
-condicionada às verificações de proxy e imagem.** Isso não é aprovação de deploy.
+Linux/Docker. Com none, não há pendência de IPs fixos, mas é necessário ensaiar
+as cotas compartilhadas. Se escolher northflank, confirmar exclusividade e
+estabilidade dos peers antes de liberar a API. **Código preparado para revisão;
+o ensaio da imagem e as verificações hospedadas continuam pendentes.** Isso
+não é aprovação de deploy.

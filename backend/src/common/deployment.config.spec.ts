@@ -1,9 +1,9 @@
 import * as express from 'express';
 import * as request from 'supertest';
 import {
+  configureDeploymentProxy,
   deploymentConfig,
   normalizeIp,
-  northflankProxyMiddleware,
 } from './deployment.config';
 import { mysqlConfig, prismaDatabaseUrl } from './mysql-settings.cjs';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -36,13 +36,12 @@ describe('Northflank topology and client identity', () => {
     expect(() => deploymentConfig({ ...env, ...change })).toThrow();
   });
   function server(trusted: string[]) {
-    const { trustedIps: ips } = deploymentConfig({
+    const config = deploymentConfig({
       ...env,
       TRUST_PROXY_IPS: trusted.join(','),
     });
     const app = express();
-    app.set('trust proxy', (ip: string) => ips.has(normalizeIp(ip)));
-    app.use(northflankProxyMiddleware(ips));
+    configureDeploymentProxy(app, config);
     app.get('/health/live', (_req, res) => res.json({ status: 'ok' }));
     app.get('/health/ready', (_req, res) => res.json({ status: 'ok' }));
     app.get('/', (req, res) => res.json({ ip: req.ip, secure: req.secure }));
@@ -115,6 +114,97 @@ describe('Northflank topology and client identity', () => {
         expect(result.status).toBe(200);
         expect(result.body).toEqual({ status: 'ok' });
       }
+    },
+  );
+});
+
+describe('Northflank without trusted proxies', () => {
+  const env = {
+    NODE_ENV: 'production',
+    DEPLOYMENT_TOPOLOGY: 'northflank',
+    TRUST_PROXY: 'none',
+  };
+  it('explicitly selects socket identity with production and container binding', () => {
+    const config = deploymentConfig(env);
+    expect(config.host).toBe('0.0.0.0');
+    expect(config.trustedIps.size).toBe(0);
+    const app = express();
+    app.set('trust proxy', true);
+    configureDeploymentProxy(app, config);
+    expect(app.get('trust proxy')).toBe(false);
+  });
+  it.each(['10.20.30.40', ' , ', '127.0.0.1'])(
+    'refuses an ambiguous IP list: %s',
+    (ips) => {
+      expect(() =>
+        deploymentConfig({ ...env, TRUST_PROXY_IPS: ips }),
+      ).toThrow();
+    },
+  );
+  it.each(['development', ''])('still requires production: %s', (mode) => {
+    expect(() => deploymentConfig({ ...env, NODE_ENV: mode })).toThrow();
+  });
+  function server(peer?: string) {
+    const app = express();
+    if (peer) {
+      // Simulate ingress peer changes independently of loopback aliases on the OS.
+      app.use((req, _res, next) => {
+        Object.defineProperty(req.socket, 'remoteAddress', {
+          value: peer,
+          configurable: true,
+        });
+        next();
+      });
+    }
+    configureDeploymentProxy(app, deploymentConfig(env));
+    app.get('/', (req, res) =>
+      res.json({
+        ip: normalizeIp(req.ip || ''),
+        socket: normalizeIp(req.socket.remoteAddress || ''),
+        protocol: req.protocol,
+        secure: req.secure,
+        hostname: req.hostname,
+        forwardedFor: req.headers['x-forwarded-for'] ?? null,
+        forwardedProto: req.headers['x-forwarded-proto'] ?? null,
+        forwardedHost: req.headers['x-forwarded-host'] ?? null,
+        envoy: req.headers['x-envoy-external-address'] ?? null,
+      }),
+    );
+    return app;
+  }
+  it('strips every forwarded header before request identity is read', async () => {
+    const app = server();
+    const clean = await request(app)
+      .get('/')
+      .set('Host', 'inventory.example.test');
+    const forged = await request(app)
+      .get('/')
+      .set('Host', 'inventory.example.test')
+      .set('X-Forwarded-For', '203.0.113.99, 10.0.0.1')
+      .set('X-Forwarded-Proto', 'https')
+      .set('X-Forwarded-Host', 'forged.example.test')
+      .set({ 'X-Envoy-External-Address': ['203.0.113.98', '203.0.113.97'] });
+    expect(clean.status).toBe(200);
+    expect(forged.status).toBe(200);
+    expect(clean.body).toEqual({
+      ip: '127.0.0.1',
+      socket: '127.0.0.1',
+      protocol: 'http',
+      secure: false,
+      hostname: 'inventory.example.test',
+      forwardedFor: null,
+      forwardedProto: null,
+      forwardedHost: null,
+      envoy: null,
+    });
+    expect(forged.body).toEqual(clean.body);
+  });
+  it.each(['10.20.30.40', '10.20.30.41'])(
+    'accepts a legitimate request after ingress peer change: %s',
+    async (peer) => {
+      const result = await request(server(peer)).get('/');
+      expect(result.status).toBe(200);
+      expect(result.body).toMatchObject({ ip: peer, socket: peer });
     },
   );
 });

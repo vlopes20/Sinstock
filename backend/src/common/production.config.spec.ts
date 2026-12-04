@@ -20,6 +20,23 @@ describe('production configuration', () => {
   it('accepts the local proxy topology without connecting to SMTP', () => {
     expect(validateEnvironment(valid)).toBe(valid);
   });
+  it('accepts Northflank none without relaxing production security validation', () => {
+    const none = {
+      ...valid,
+      DEPLOYMENT_TOPOLOGY: 'northflank',
+      TRUST_PROXY: 'none',
+    };
+    expect(validateEnvironment(none)).toBe(none);
+    for (const change of [
+      { JWT_SECRET: 'a'.repeat(64) },
+      { CORS_ORIGIN: '*' },
+      { FRONTEND_URL: 'http://forged.example.test/frontend/' },
+      { SMTP_ENABLED: 'false' },
+      { SMTP_PASS: '' },
+      { DATABASE_URL: 'mysql://app:dummy@db.example.test/disposable' },
+    ])
+      expect(() => validateEnvironment({ ...none, ...change })).toThrow();
+  });
   it.each([
     { JWT_SECRET: 'substitua_por_um_segredo_aleatorio_longo' },
     { JWT_SECRET: 'a'.repeat(64) },

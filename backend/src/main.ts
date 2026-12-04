@@ -8,9 +8,8 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { mountFrontend } from './common/frontend.setup';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
 import {
+  configureDeploymentProxy,
   deploymentConfig,
-  normalizeIp,
-  northflankProxyMiddleware,
 } from './common/deployment.config';
 
 async function bootstrap() {
@@ -20,14 +19,7 @@ async function bootstrap() {
   const deployment = deploymentConfig();
   app.enableShutdownHooks();
   app.disable('x-powered-by');
-  if (deployment.topology === 'northflank') {
-    app.set('trust proxy', (ip: string) =>
-      deployment.trustedIps.has(normalizeIp(ip)),
-    );
-    app.use(northflankProxyMiddleware(deployment.trustedIps));
-  } else if (configService.get<string>('TRUST_PROXY') === 'loopback') {
-    app.set('trust proxy', ['127.0.0.1/32', '::1/128']);
-  }
+  configureDeploymentProxy(app, deployment);
 
   const rawOrigins = configService.get<string>('CORS_ORIGIN', '*');
 
