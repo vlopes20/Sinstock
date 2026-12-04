@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { AlertasService } from '../alertas/alertas.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { FiltroNotificacoesDto } from './dto/filtro-notificacoes.dto';
+import { isRecord } from '../common/object';
 
 @Injectable()
 export class NotificacoesService {
@@ -28,7 +29,7 @@ export class NotificacoesService {
         mensagem:
           item.produto_nome +
           ': ' +
-          item.quantidade_atual +
+          item.quantidade_atual.toString() +
           ' disponíveis na filial ' +
           item.filial_nome +
           '.',
@@ -57,7 +58,7 @@ export class NotificacoesService {
           update: {},
         });
       } catch (error) {
-        if (error?.code !== 'P2002') throw error;
+        if (!isRecord(error) || error.code !== 'P2002') throw error;
       }
     }
     return { alertas_encontrados: entries.length };

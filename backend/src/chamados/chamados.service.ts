@@ -5,11 +5,16 @@ import {
   NotFoundException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
-import { Prisma, chamados_suporte_status } from '@prisma/client';
+import {
+  Prisma,
+  chamados_suporte,
+  chamados_suporte_status,
+} from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { basename } from 'node:path';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { isRecord } from '../common/object';
 import {
   CriarChamadoDto,
   FaqDto,
@@ -33,7 +38,7 @@ export class ChamadosService {
   ) {}
   async criar(dto: CriarChamadoDto, user: SupportUser) {
     const code = 'CHM-' + (dto.request_id || randomUUID());
-    let ticket;
+    let ticket: chamados_suporte;
     try {
       ticket = await this.prisma.chamados_suporte.create({
         data: {
@@ -48,7 +53,8 @@ export class ChamadosService {
         },
       });
     } catch (error) {
-      if (error?.code !== 'P2002' || !dto.request_id) throw error;
+      if (!isRecord(error) || error.code !== 'P2002' || !dto.request_id)
+        throw error;
       const existing = await this.prisma.chamados_suporte.findFirst({
         where: { codigo: code, usuario_id: user.userId },
       });

@@ -8,12 +8,16 @@ export class ConsultaAuditoriaDto {
   @IsString()
   usuarioId?: string;
 
-  @ApiPropertyOptional({ description: 'Filtrar por Tipo de Ação (ex: SAIDA_ESTOQUE, CRIACAO)' })
+  @ApiPropertyOptional({
+    description: 'Filtrar por Tipo de Ação (ex: SAIDA_ESTOQUE, CRIACAO)',
+  })
   @IsOptional()
   @IsString()
   acao?: string;
 
-  @ApiPropertyOptional({ description: 'Filtrar por Recurso (ex: PRODUTO, REQUISICAO)' })
+  @ApiPropertyOptional({
+    description: 'Filtrar por Recurso (ex: PRODUTO, REQUISICAO)',
+  })
   @IsOptional()
   @IsString()
   recurso?: string;
@@ -42,7 +46,10 @@ export class ConsultaAuditoriaDto {
   @Min(1)
   page?: number = 1;
 
-  @ApiPropertyOptional({ description: 'Itens por página (Paginação)', default: 20 })
+  @ApiPropertyOptional({
+    description: 'Itens por página (Paginação)',
+    default: 20,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

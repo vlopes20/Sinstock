@@ -1,4 +1,9 @@
-import { Injectable, ConflictException, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateCategoriaDto } from './dto/create-categoria.dto';
 import { UpdateCategoriaDto } from './dto/update-categoria.dto';
@@ -14,7 +19,10 @@ export class CategoriasService {
         data: dto,
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         throw new ConflictException('Já existe uma categoria com este nome.');
       }
       throw error;
@@ -40,7 +48,7 @@ export class CategoriasService {
   }
 
   async atualizar(id: number, dto: UpdateCategoriaDto) {
-    await this.buscarPorId(id); 
+    await this.buscarPorId(id);
 
     try {
       return await this.prisma.categorias.update({
@@ -48,23 +56,33 @@ export class CategoriasService {
         data: dto,
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-        throw new ConflictException('Já existe uma categoria cadastrada com este nome.');
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Já existe uma categoria cadastrada com este nome.',
+        );
       }
       throw error;
     }
   }
 
   async remover(id: number) {
-    await this.buscarPorId(id); 
+    await this.buscarPorId(id);
 
     try {
       return await this.prisma.categorias.delete({
         where: { id },
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
-        throw new BadRequestException('Não é possível excluir esta categoria pois existem produtos vinculados a ela.');
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2003'
+      ) {
+        throw new BadRequestException(
+          'Não é possível excluir esta categoria pois existem produtos vinculados a ela.',
+        );
       }
       throw error;
     }

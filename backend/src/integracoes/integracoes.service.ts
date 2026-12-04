@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { isRecord } from '../common/object';
 
 export interface EnderecoResponse {
   cep: string;
@@ -41,24 +42,35 @@ export class IntegracoesService {
 
     try {
       const response = await firstValueFrom(
-        this.httpService.get(`https://viacep.com.br/ws/${cepLimpo}/json/`),
+        this.httpService.get<unknown>(
+          `https://viacep.com.br/ws/${cepLimpo}/json/`,
+        ),
       );
 
-      if (response.data?.erro) {
+      if (isRecord(response.data) && response.data.erro) {
         throw new NotFoundException(`CEP '${cepInput}' não encontrado.`);
       }
 
-      const { cep, logradouro, complemento, bairro, localidade, uf, ibge } =
-        response.data;
+      const data = response.data;
+      if (!isRecord(data))
+        throw new BadRequestException('Resposta inválida do serviço de CEP.');
+      const requiredString = (key: string) => {
+        const value = data[key];
+        if (typeof value !== 'string')
+          throw new BadRequestException('Resposta inválida do serviço de CEP.');
+        return value;
+      };
+      if (data.ibge !== undefined && typeof data.ibge !== 'string')
+        throw new BadRequestException('Resposta inválida do serviço de CEP.');
 
       return {
-        cep,
-        logradouro,
-        complemento,
-        bairro,
-        localidade,
-        uf,
-        ibge,
+        cep: requiredString('cep'),
+        logradouro: requiredString('logradouro'),
+        complemento: requiredString('complemento'),
+        bairro: requiredString('bairro'),
+        localidade: requiredString('localidade'),
+        uf: requiredString('uf'),
+        ibge: data.ibge,
       };
     } catch (error) {
       if (
@@ -80,7 +92,8 @@ export class IntegracoesService {
       .toLocaleLowerCase('pt-BR');
     const cached = this.geocodeCache.get(key);
     if (cached && cached.expires > Date.now()) return cached.value;
-    if (this.pendingGeocodes.has(key)) return this.pendingGeocodes.get(key)!;
+    const pending = this.pendingGeocodes.get(key);
+    if (pending) return pending;
     if (this.pendingGeocodes.size >= 5)
       throw new BadRequestException(
         'A busca de endereços está ocupada. Tente novamente em alguns segundos.',
@@ -96,8 +109,9 @@ export class IntegracoesService {
     try {
       const value = await task;
       if (value.lat && value.lon) {
-        if (this.geocodeCache.size >= 1000)
-          this.geocodeCache.delete(this.geocodeCache.keys().next().value!);
+        const oldest = this.geocodeCache.keys().next();
+        if (this.geocodeCache.size >= 1000 && !oldest.done)
+          this.geocodeCache.delete(oldest.value);
         this.geocodeCache.set(key, {
           expires: Date.now() + 7 * 86400000,
           value,
@@ -121,7 +135,7 @@ export class IntegracoesService {
 
       const query = encodeURIComponent(enderecoFormatado);
       const response = await firstValueFrom(
-        this.httpService.get(
+        this.httpService.get<unknown>(
           `${(process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org').replace(/\/$/, '')}/search?format=json&limit=1&q=${query}`,
           {
             headers: { 'User-Agent': 'Sinstock-ERP/1.0' },
@@ -129,13 +143,22 @@ export class IntegracoesService {
         ),
       );
 
-      if (!response.data || response.data.length === 0) {
+      if (!Array.isArray(response.data) || response.data.length === 0) {
         return { lat: null, lon: null };
       }
+      const location: unknown = response.data[0];
+      if (
+        !isRecord(location) ||
+        typeof location.lat !== 'string' ||
+        typeof location.lon !== 'string' ||
+        !Number.isFinite(Number(location.lat)) ||
+        !Number.isFinite(Number(location.lon))
+      )
+        return { lat: null, lon: null };
 
       return {
-        lat: response.data[0].lat,
-        lon: response.data[0].lon,
+        lat: location.lat,
+        lon: location.lon,
       };
     } catch {
       return { lat: null, lon: null };

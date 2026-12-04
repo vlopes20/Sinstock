@@ -7,10 +7,19 @@ import { AppModule } from './app.module';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { mountFrontend } from './common/frontend.setup';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
+import {
+  configureDeploymentProxy,
+  deploymentConfig,
+} from './common/deployment.config';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService);
+  const production = configService.get<string>('NODE_ENV') === 'production';
+  const deployment = deploymentConfig();
+  app.enableShutdownHooks();
+  app.disable('x-powered-by');
+  configureDeploymentProxy(app, deployment);
 
   const rawOrigins = configService.get<string>('CORS_ORIGIN', '*');
 
@@ -62,15 +71,23 @@ async function bootstrap() {
     )
     .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document);
+  if (!production) {
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api', app, document);
+  }
 
   const port = configService.get<number>('PORT', 3000);
-  await app.listen(port);
+  await app.listen(port, deployment.host);
 
   console.log(`🚀 Aplicação rodando em: http://localhost:${port}`);
-  console.log(
-    `📖 Documentação Swagger disponível em: http://localhost:${port}/api`,
-  );
+  if (!production)
+    console.log(
+      `📖 Documentação Swagger disponível em: http://localhost:${port}/api`,
+    );
 }
-bootstrap();
+bootstrap().catch(() => {
+  console.error(
+    'Falha ao iniciar SINSTOCK. Verifique configuração e acesso aos serviços.',
+  );
+  process.exitCode = 1;
+});

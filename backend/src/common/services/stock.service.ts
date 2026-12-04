@@ -42,6 +42,14 @@ export function stockRequest(
 
 type StockRequest = NonNullable<ReturnType<typeof stockRequest>>;
 
+function decimalText(
+  value: Prisma.logs_movimentacoesUncheckedCreateInput['quantidade'],
+): string {
+  if (value instanceof Prisma.Decimal) return value.toString();
+  if (typeof value === 'object') return value.toFixed();
+  return String(value);
+}
+
 @Injectable()
 export class StockService {
   constructor(
@@ -242,9 +250,9 @@ export class StockService {
           produto_id: data.produto_id,
           filial_id: data.filial_id,
           lote_id: data.lote_id ?? null,
-          quantidade: String(data.quantidade),
-          saldo_anterior: String(data.saldo_anterior),
-          saldo_atual: String(data.saldo_atual),
+          quantidade: decimalText(data.quantidade),
+          saldo_anterior: decimalText(data.saldo_anterior),
+          saldo_atual: decimalText(data.saldo_atual),
           referencia: data.referencia ?? null,
         },
       },

@@ -1,6 +1,7 @@
 import { config } from 'dotenv';
 import { resolve } from 'node:path';
-import { defineConfig, env } from 'prisma/config';
+import { defineConfig } from 'prisma/config';
+import { prismaDatabaseUrl } from './backend/src/common/mysql-settings.cjs';
 
 config({ path: resolve(__dirname, '.env'), quiet: true });
 
@@ -13,6 +14,6 @@ export default defineConfig({
   },
 
   datasource: {
-    url: env('DATABASE_URL'),
+    url: prismaDatabaseUrl(),
   },
 });

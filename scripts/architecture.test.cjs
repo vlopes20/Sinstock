@@ -60,6 +60,12 @@ test('Prisma uses one generated client, installed outside versioned sources', ()
   assert.match(schema, /provider\s*=\s*"prisma-client-js"/);
   assert.ok(!existsSync(path.join(root, 'backend/prisma/generated')));
   assert.ok(require.resolve('@prisma/client'));
+  const { mysqlConfig } = require('../dist/common/mysql-settings.cjs');
+  assert.equal(
+    mysqlConfig('mysql://synthetic:synthetic@localhost:3306/disposable', {})
+      .host,
+    'localhost',
+  );
 });
 
 test('integration suites resolve the frontend browser dependency', () => {

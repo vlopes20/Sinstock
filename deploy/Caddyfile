@@ -1,0 +1,21 @@
+# Replace with the public DNS name before enabling. No CDN/proxy in this topology.
+estoque.example.invalid {
+    encode zstd gzip
+    redir / /frontend/ 302
+    reverse_proxy 127.0.0.1:3000 {
+        # Flush events immediately and permit long-lived SSE streams.
+        flush_interval -1
+        stream_close_delay 5s
+        transport http {
+            dial_timeout 5s
+            response_header_timeout 30s
+            read_timeout 0
+        }
+    }
+    # No access log: query strings may contain authentication material.
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy same-origin
+    }
+}

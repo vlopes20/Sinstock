@@ -15,7 +15,7 @@ export class FiliaisService {
   async create(dto: CreateFilialDto) {
     try {
       return await this.prisma.filiais.create({ data: dto });
-    } catch (error) {
+    } catch {
       throw new InternalServerErrorException('Erro ao criar filial.');
     }
   }

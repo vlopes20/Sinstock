@@ -1,0 +1,18 @@
+[Unit]
+Description=SINSTOCK encrypted off-VM backup
+After=mysqld.service network-online.target
+Requires=mysqld.service
+
+[Service]
+Type=oneshot
+User=sinstock-backup
+Group=sinstock-backup
+EnvironmentFile=/etc/sinstock/backup.env
+Environment=TZ=America/Sao_Paulo
+UMask=0077
+ExecStart=/bin/bash /opt/sinstock/current/deploy/backup-linux.sh
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/backups/sinstock /var/cache/sinstock-restic
